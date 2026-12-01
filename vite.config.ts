@@ -61,6 +61,14 @@ function seoOutput(origin: string | undefined): Plugin {
         mkdirSync(dirname(destination), { recursive: true });
         writeFileSync(destination, html);
       }
+      const notFound = pageSeo("/page-not-found");
+      writeFileSync(
+        resolve(output, "404.html"),
+        template.replace(
+          /<!-- seo:start -->[\s\S]*?<!-- seo:end -->/,
+          `<!-- seo:start -->\n    <title>${escapeHtml(notFound.title)}</title>\n    <meta name="description" content="${escapeHtml(notFound.description)}" />\n    <meta name="robots" content="noindex,follow" />\n    <!-- seo:end -->`,
+        ),
+      );
       writeFileSync(
         resolve(output, "robots.txt"),
         `User-agent: *\nAllow: /\n${origin ? `Sitemap: ${origin}/sitemap.xml\n` : ""}`,
@@ -82,11 +90,15 @@ function seoOutput(origin: string | undefined): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  const configured = loadEnv(mode, process.cwd(), "VITE_").VITE_SITE_URL;
+  const configured = loadEnv(mode, process.cwd(), "VITE_").VITE_SITE_URL ||
+    (process.env.VERCEL_ENV === "production" ? "https://anupom-portfolio.vercel.app" : undefined);
   const origin = siteOrigin(configured);
   if (configured && !origin)
     throw new Error(
       "VITE_SITE_URL must be an HTTPS origin without credentials, path, query, or fragment.",
     );
-  return { plugins: [react(), tailwindcss(), seoOutput(origin)] };
+  return {
+    define: { "import.meta.env.VITE_SITE_URL": JSON.stringify(origin ?? "") },
+    plugins: [react(), tailwindcss(), seoOutput(origin)],
+  };
 });

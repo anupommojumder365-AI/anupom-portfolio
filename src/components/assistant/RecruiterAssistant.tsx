@@ -37,6 +37,7 @@ export function RecruiterAssistant() {
 
   useEffect(() => {
     if (!open) return;
+    void import("@elevenlabs/client").catch(() => undefined);
     closeButton.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
